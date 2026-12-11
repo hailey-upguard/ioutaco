@@ -1,6 +1,6 @@
 ---
 name: setup-ioutaco
-description: Walk someone through setting up IOU payback, the taco printer, or both, as a daily Claude scheduled task. Use when asked to set up ioutaco, tacoprinter, or automatic taco payback.
+description: Walk someone through setting up IOU payback, the taco printer, or both, as a daily Claude scheduled task. Running it again replaces the existing setup. Use when asked to set up or change ioutaco, tacoprinter, the printer list, or automatic taco payback.
 ---
 
 # setup-ioutaco
@@ -18,7 +18,7 @@ Walk the user through it one step at a time. Keep messages short. Don't create a
    - printer: `/tacoprinter @handle ...`
    - both: `/ioutaco, then /tacoprinter @handle ...` (IOUs get first call on the tacos)
 
-3. **People (printer).** Ask who's on the list. Resolve each to exactly one Slack user with the user search tool and confirm the names back.
+3. **People (printer).** If they already have a scheduled task with `/tacoprinter`, show its list as the starting point so they can add or remove people. Otherwise ask who's on the list. Resolve each to exactly one Slack user with the user search tool and confirm the names back.
 
 4. **How it behaves.** Tell them, briefly:
    - Runs weekdays at 5pm Sydney. Uses what's left of the day's 5 tacos; Fridays also spend Saturday's and Sunday's (10am).
@@ -28,11 +28,16 @@ Walk the user through it one step at a time. Keep messages short. Don't create a
 
 5. **Dry run.** Run the prompt from step 2 with `status` added to each command and show the plan. Nothing is scheduled.
 
-6. **Schedule it.** Once they're happy, use the `schedule` skill to create a cloud scheduled task:
+6. **Schedule it.** Once they're happy, use the `schedule` skill to list their scheduled tasks and find any whose prompt runs `/ioutaco` or `/tacoprinter`.
+   - None: create a cloud scheduled task.
+   - One: show its current prompt next to the new one and replace it: update it in place, or delete it and create the new one if updating isn't possible.
+   - More than one: replace the first and delete the rest, so only one task spends tacos.
+
+   New settings:
    - repo: `hailey-upguard/ioutaco`
    - cron: weekdays 5pm Australia/Sydney (UTC: `0 6 * * 1-5` in AEDT, `0 7 * * 1-5` in AEST)
    - prompt: the prompt from step 2
 
-   Show the settings and get a yes before creating it.
+   Show what will be created, replaced or deleted and get a yes first. If a delete isn't possible from here, tell them which task to remove in the scheduled tasks page on claude.ai.
 
 7. **Check the cloud run.** Offer a one-off cloud run of the same prompt with `status` added, to confirm the Slack connector works there.
