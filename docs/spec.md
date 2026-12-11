@@ -42,6 +42,7 @@ Requirements as the owner gave them:
     - Before scheduling, Claude makes the user confirm they've deleted their hand-scheduled taco messages.
 15. **Public repo** on the `hailey-upguard` GitHub account, so teammates can use it.
 16. **No colleagues' names or Slack IDs** in the repo. Use placeholders such as `@alice @bob`.
+17. **Commands are a public API.** People's scheduled tasks call `/ioutaco` and `/tacoprinter` with fixed prompts, and every run uses the latest skills from `main`. Never break a command's name or arguments. A breaking change ships as a new command (e.g. `/ioutaco-v2`), and `/setup-ioutaco` moves people over.
 
 ## Design
 
@@ -53,7 +54,8 @@ So each run rebuilds what's owed from Slack:
 
 - IOUs come from a search of #celebrate.
 - What's been paid comes from the user's replies in each IOU thread.
-- What's been spent today comes from searching the user's `:taco:` messages for that day, anywhere in Slack.
+- What's been spent today comes from searching the user's `:taco:` messages for that day, anywhere in Slack, plus messages they reacted to with `:taco:` (one taco to each message's author).
+- There's no HeyTaco API for tacos left today (its API only has a team leaderboard), so this is a best guess. It'll sometimes be off by a taco or two, and that's accepted.
 
 Weekday payments are scheduled 3 minutes after the run. They've posted, and so are visible, before the next run.
 
@@ -89,6 +91,7 @@ Claude only collects Slack data and schedules messages. All the maths is in `all
   - `me`: the user's Slack ID.
   - `ious`: a list of `{channel, ts, thread_ts, text, thread_replies: [{user, ts, text}]}`. `text` is raw Slack text with `<@U...|Name>` mentions.
   - `today_messages`: a list of the texts of today's `:taco:` messages.
+  - `today_reactions`: author user IDs of messages the user reacted to with `:taco:`, from `hasmy::taco: on:<today>`. One taco each; the user's own messages don't count.
   - Optional: `now` (epoch seconds, for tests), `printer` (a list of user IDs), `printer_channel`, and `reserved`.
 - **Output:**
   - `payments`: a list of `{channel, thread_ts, user, tacos, post_at, post_at_local, message}`. `thread_ts` is null for printer posts.
@@ -98,7 +101,7 @@ Claude only collects Slack data and schedules messages. All the maths is in `all
 ## Known gaps
 
 - **Repayments outside the thread:** a top-level `:taco:` repayment isn't detected, so that IOU gets paid again.
-- **Reaction tacos:** if the bot counts `:taco:` given as reactions, the search for today's tacos misses them.
+- **Reaction dates:** Slack search filters by when a message was posted, not when it was reacted to. A taco reaction today on an older message is missed, and a reaction today on yesterday's message counts against yesterday.
 - **Search lag:** search takes a few minutes to index new messages, so anything posted just before a run may be missed.
 - **Unverified in the cloud:**
   - whether the claude.ai Slack connector works inside cloud scheduled runs (needs a one-off `/schedule` dry run);
@@ -115,7 +118,9 @@ cd .claude/skills/ioutaco && python3 -m unittest test_allocate
 To dry-run against real Slack, run `/ioutaco status` or `/tacoprinter status @a @b`. Neither schedules anything.
 
 The tests cover:
+
 - multi-person cost
+- reaction cost
 - full blocks and queue jumping
 - paid and part-paid threads
 - the lookback
