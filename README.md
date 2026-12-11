@@ -1,4 +1,4 @@
-# ioutaco
+# 🌮 ioutaco 🌮
 
 Claude Code skill that pays back your `:iou-taco:` IOUs in #celebrate. Posts as you via your Slack connector, no Slack app needed. Runs as a Claude scheduled task in Anthropic's cloud, so your laptop doesn't need to be on.
 
