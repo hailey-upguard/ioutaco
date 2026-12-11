@@ -10,6 +10,10 @@ Weekdays at 5pm Sydney, it finds your IOUs from the last 3 days, checks what you
 - Oldest first, but a smaller IOU jumps the queue if it fits.
 - Only `:taco:` replies in the IOU's thread count as paid.
 
+## tacoprinter
+
+`/tacoprinter @alice @bob` does the same, then spends the rest of the day's tacos round robin on the people you list, posted in #celebrate. The rotation starts on a different person each day. Schedule either `/tacoprinter` or `/ioutaco`, not both: they can't see each other's scheduled messages and would overspend.
+
 ## How it works
 
 `SKILL.md` tells Claude how to pull IOUs, threads and today's tacos from Slack. `allocate.py` does the maths and returns the messages to schedule. Payments post 3 minutes after the run, so the next run sees them.
@@ -24,16 +28,16 @@ cd ioutaco
 claude
 ```
 
-`/ioutaco status` is a dry run. `/ioutaco` schedules for real.
+`/ioutaco status` (or `/tacoprinter status @alice @bob`) is a dry run. Without `status` it schedules for real.
 
-To automate, run `/schedule` with repo `hailey-upguard/ioutaco`, prompt `/ioutaco`, weekdays 5pm Sydney (`0 6 * * 1-5` UTC in AEDT, `0 7 * * 1-5` in AEST). Run it once a day only.
+To automate, run `/schedule` with repo `hailey-upguard/ioutaco`, prompt `/ioutaco` or `/tacoprinter @alice @bob`, weekdays 5pm Sydney (`0 6 * * 1-5` UTC in AEDT, `0 7 * * 1-5` in AEST). Run it once a day only.
 
 <details>
 <summary>Notes for Claude</summary>
 
 - Tests: `cd .claude/skills/ioutaco && python3 -m unittest test_allocate`. Stdlib only, Python 3.9.
 - Allowance, lookback, weekend post hour and post delay are constants in `allocate.py`.
-- Input: `{"me", "ious": [{channel, ts, thread_ts, text, thread_replies: [{user, ts, text}]}], "today_messages": [text]}`, optional `now`. `--dates` prints `today` and the exclusive Slack `after:` date.
+- Input: `{"me", "ious": [{channel, ts, thread_ts, text, thread_replies: [{user, ts, text}]}], "today_messages": [text]}`, optional `now`, plus `printer` (user IDs) and `printer_channel` for tacoprinter. `--dates` prints `today` and the exclusive Slack `after:` date.
 - The Slack connector can't list or edit scheduled messages; `post_at` must be 2+ minutes ahead.
 
 </details>

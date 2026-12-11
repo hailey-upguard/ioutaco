@@ -103,6 +103,30 @@ def days(now, used_today):
     return out
 
 
+def printer(data, day, budget):
+    """Spread what's left of a day's budget round robin over data["printer"], one message per person.
+
+    Each day starts where the rotation would be after full days of ALLOWANCE, so it moves on daily without state.
+    """
+    users = [u for u in data.get("printer", []) if u != data["me"]]
+    if not users or budget <= 0:
+        return []
+    start = day["date"].toordinal() * ALLOWANCE
+    counts = {}
+    for i in range(budget):
+        user = users[(start + i) % len(users)]
+        counts[user] = counts.get(user, 0) + 1
+    return [{
+        "channel": data["printer_channel"],
+        "thread_ts": None,
+        "user": user,
+        "tacos": n,
+        "post_at": day["post_at"],
+        "post_at_local": datetime.fromtimestamp(day["post_at"], TZ).strftime("%a %d %b %H:%M"),
+        "message": "<@%s> %s" % (user, ":taco:" * n),
+    } for user, n in counts.items()]
+
+
 def plan(data):
     me = data["me"]
     used = sum(tacos_given(t, me) for t in data.get("today_messages", []))
@@ -126,6 +150,7 @@ def plan(data):
                     "post_at_local": datetime.fromtimestamp(day["post_at"], TZ).strftime("%a %d %b %H:%M"),
                     "message": "<@%s> %s paying off my IOU" % (d["user"], ":taco:" * n),
                 })
+        payments += printer(data, day, budget)
 
     unpaid = [
         {"channel": d["channel"], "thread_ts": d["thread_ts"], "user": d["user"], "owed": sum(d["blocks"])}

@@ -83,5 +83,40 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(p["payments"][0]["thread_ts"], ts(2026, 12, 10))
 
 
+class PrinterTest(unittest.TestCase):
+    def printer(self, now, today=(), ious=(), users=(A, B, "UCCC")):
+        return plan({"me": ME, "now": now, "ious": list(ious), "today_messages": list(today),
+                     "printer": list(users), "printer_channel": "CCEL"})
+
+    def test_spends_leftover_after_ious(self):
+        p = self.printer(THU_5PM, today=["<@UX> :taco:"], ious=[iou("<@%s> :iou-taco:" % A, ts(2026, 12, 10))])
+        self.assertEqual(sum(x["tacos"] for x in p["payments"]), 4)
+        self.assertEqual(p["payments"][0]["message"], "<@%s> :taco: paying off my IOU" % A)
+        printed = p["payments"][1:]
+        self.assertEqual(sum(x["tacos"] for x in printed), 3)
+        self.assertTrue(all(x["thread_ts"] is None and x["channel"] == "CCEL" for x in printed))
+        self.assertEqual(len(printed), 3)  # 3 tacos over 3 people: one each
+
+    def test_nothing_left_nothing_printed(self):
+        p = self.printer(THU_5PM, today=["<@UX> :taco::taco::taco::taco::taco:"])
+        self.assertEqual(p["payments"], [])
+
+    def test_rotation_moves_daily(self):
+        thu = self.printer(THU_5PM, today=["<@UX> :taco::taco::taco::taco:"])  # 1 left
+        fri = self.printer(FRI_5PM,today=["<@UX> :taco::taco::taco::taco:"])
+        self.assertNotEqual(thu["payments"][0]["user"], fri["payments"][0]["user"])
+
+    def test_friday_fills_weekend(self):
+        p = self.printer(FRI_5PM, today=["<@UX> :taco::taco::taco::taco::taco:"])
+        days = {}
+        for x in p["payments"]:
+            days[x["post_at_local"][:3]] = days.get(x["post_at_local"][:3], 0) + x["tacos"]
+        self.assertEqual(days, {"Sat": 5, "Sun": 5})
+
+    def test_skips_self(self):
+        p = self.printer(THU_5PM, users=(ME, A))
+        self.assertEqual([(x["user"], x["tacos"]) for x in p["payments"]], [(A, 5)])
+
+
 if __name__ == "__main__":
     unittest.main()
