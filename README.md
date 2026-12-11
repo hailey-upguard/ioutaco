@@ -12,7 +12,7 @@ cd ioutaco
 claude
 ```
 
-Then run `/setup-ioutaco`. The setup helper checks your Slack connector, picks ioutaco or tacoprinter, does a dry run, and creates the daily scheduled task.
+Then run `/setup-ioutaco`. The setup helper checks your Slack connector, picks ioutaco or tacoprinter, does a dry run, and creates the daily scheduled task. To change the timezone or the printer's people later, run `/update-scheduled-task`.
 
 ## What it does
 

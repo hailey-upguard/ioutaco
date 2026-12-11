@@ -40,6 +40,7 @@ Requirements as the owner gave them:
 14. **Setup helper:** `/setup-ioutaco` walks a teammate through setup with a multi-select of IOUs, printer or both.
     - Rerunning it replaces the existing scheduled task, for example to add people to the printer.
     - Before scheduling, Claude makes the user confirm they've deleted their hand-scheduled taco messages.
+    - `/update-scheduled-task` edits the existing task in place: timezone, and who's on the printer (a multi-select of current people to remove, plus names typed in to add).
 15. **Public repo** on the `hailey-upguard` GitHub account, so teammates can use it.
 16. **No colleagues' names or Slack IDs** in the repo. Use placeholders such as `@alice @bob`.
 17. **Commands are a public API.** People's scheduled tasks call `/ioutaco` and `/tacoprinter` with fixed prompts, and every run uses the latest skills from `main`. Never break a command's name or arguments. A breaking change ships as a new command (e.g. `/ioutaco-v2`), and `/setup-ioutaco` moves people over.
@@ -78,6 +79,7 @@ For each day, the printer starts at index `date.toordinal() * 5 % len(list)`. Th
   ioutaco/test_allocate.py  unit tests
   tacoprinter/SKILL.md      Slack steps for the printer; reuses ../ioutaco/allocate.py
   setup-ioutaco/SKILL.md    interactive setup and replace via the schedule skill
+  update-scheduled-task/SKILL.md  change timezone or printer people on the existing task, in place
 ```
 
 Skills live in `.claude/skills/` so a cloud scheduled task that checks out the repo picks them up with no install step.
