@@ -1,6 +1,6 @@
 ---
 name: ioutaco
-description: Pay back :iou-taco: IOUs from #celebrate with :taco: thread replies, using whatever is left of today's 5 tacos (plus Saturday's and Sunday's when run on a Friday). Use when asked to pay taco IOUs, run ioutaco, or check what tacos are owed. Pass "status" for a dry run that schedules nothing.
+description: Pay back :iou-taco: IOUs from #celebrate with :taco: thread replies, using whatever is left of today's tacos (plus Saturday's and Sunday's when run on a Friday). Use when asked to pay taco IOUs, run ioutaco, or check what tacos are owed. Pass "status" for a dry run that schedules nothing.
 ---
 
 # ioutaco
@@ -12,6 +12,7 @@ Arguments, in any order:
 
 - `status`: do steps 1-5 and print the plan. Do not schedule anything.
 - `tz=<IANA timezone>`, e.g. `tz=Europe/Dublin`: the user's timezone. Default `Australia/Sydney`.
+- `tacos=<n>`, e.g. `tacos=10`: how many tacos the user gets per day. Default 5.
 
 ## Steps
 
@@ -31,7 +32,7 @@ Arguments, in any order:
 5. **Plan.** Pipe this JSON to `python3 <this dir>/allocate.py`:
 
    ```json
-   {"me": "U...", "tz": "<tz>", "ious": [...], "today_messages": ["..."], "today_reactions": ["U..."]}
+   {"me": "U...", "tz": "<tz>", "allowance": <tacos>, "ious": [...], "today_messages": ["..."], "today_reactions": ["U..."]}
    ```
 
    Do not edit the plan.
@@ -44,6 +45,6 @@ Arguments, in any order:
 
 - Only IOUs from the last 2 weeks count. Older ones are ignored, paid or not.
 - What's been paid comes from the user's own `:taco:` replies in the IOU thread. Tacos given elsewhere don't count.
-- Debts of 5 or fewer are paid in one message, or wait. Bigger ones go in blocks of 5. Oldest first; a smaller debt jumps the queue if it fits.
-- Today's budget is 5 minus the tacos already given today (each `:taco:` times the number of people mentioned, plus one per `:taco:` reaction, counted on the day the reacted message was posted). On Fridays it also plans Saturday and Sunday at 10:00, 5 tacos each.
+- The daily allowance is `tacos` (default 5). Debts up to the allowance are paid in one message, or wait. Bigger ones go in blocks of the allowance. Oldest first; a smaller debt jumps the queue if it fits.
+- Today's budget is the allowance minus the tacos already given today (each `:taco:` times the number of people mentioned, plus one per `:taco:` reaction, counted on the day the reacted message was posted). On Fridays it also plans Saturday and Sunday at 10:00, a full allowance each.
 - Today's payments post 3 minutes after the run, so they show up in the thread before the next run. Running twice on a Friday would double the weekend payments.

@@ -97,15 +97,20 @@ def debts(data):
     return out, skipped
 
 
-def days(now, used_today, reserved, tz):
+def allowance(data):
+    """Tacos per day: 5 for most people, 10 for managers."""
+    return int(data.get("allowance") or ALLOWANCE)
+
+
+def days(now, used_today, reserved, tz, per_day=ALLOWANCE):
     """reserved maps ISO date -> tacos already scheduled by hand for that day (the connector can't see them)."""
     local = datetime.fromtimestamp(now, tz)
-    out = [{"date": local.date(), "budget": ALLOWANCE - used_today, "post_at": int(now) + POST_DELAY_SECONDS}]
+    out = [{"date": local.date(), "budget": per_day - used_today, "post_at": int(now) + POST_DELAY_SECONDS}]
     if local.weekday() == 4:  # Friday: also spend Saturday's and Sunday's allowance
         for offset in (1, 2):
             d = local.date() + timedelta(days=offset)
             at = datetime(d.year, d.month, d.day, WEEKEND_POST_HOUR, tzinfo=tz)
-            out.append({"date": d, "budget": ALLOWANCE, "post_at": int(at.timestamp())})
+            out.append({"date": d, "budget": per_day, "post_at": int(at.timestamp())})
     for day in out:
         day["budget"] = max(0, day["budget"] - reserved.get(day["date"].isoformat(), 0))
     return out
@@ -125,13 +130,13 @@ def printer(data, day, budget, last):
     """Spread what's left of a day's budget round robin over data["printer"], one message per person.
 
     Whoever least recently got a taco from the user goes first; never counts as least recent.
-    Ties follow the list, starting where the rotation would be after full days of ALLOWANCE,
+    Ties follow the list, starting where the rotation would be after full days of the allowance,
     so it still moves on daily without history. Updates `last` with what it plans.
     """
     users = [u for u in data.get("printer", []) if u != data["me"]]
     if not users or budget <= 0:
         return []
-    start = day["date"].toordinal() * ALLOWANCE
+    start = day["date"].toordinal() * allowance(data)
     users = sorted(users, key=lambda u: (last.get(u, 0), (users.index(u) - start) % len(users)))
     counts = {}
     for i in range(budget):
@@ -156,11 +161,11 @@ def plan(data):
     used += sum(1 for author in data.get("today_reactions", []) if author != me)
     pending, skipped = debts(data)
     for d in pending:
-        d["blocks"] = blocks(d["owed"], ALLOWANCE)
+        d["blocks"] = blocks(d["owed"], allowance(data))
 
     last = last_given(data)
     payments = []
-    for day in days(data["now"], used, data.get("reserved", {}), tz):
+    for day in days(data["now"], used, data.get("reserved", {}), tz, allowance(data)):
         budget = day["budget"]
         for d in pending:
             if d["blocks"] and d["blocks"][0] <= budget:
@@ -185,7 +190,7 @@ def plan(data):
     return {
         "today": dates(data["now"], tz)["today"],
         "used_today": used,
-        "left_today": max(0, ALLOWANCE - used),
+        "left_today": max(0, allowance(data) - used),
         "payments": payments,
         "unpaid_after_plan": unpaid,
         "skipped": skipped,

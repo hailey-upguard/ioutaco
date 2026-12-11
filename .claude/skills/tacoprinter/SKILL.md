@@ -11,7 +11,7 @@ Uses `../ioutaco/allocate.py` (path relative to this file).
 
 ## Steps
 
-1. **People.** Resolve each argument (other than `status` and `tz=...`, which works as in ioutaco) to a Slack user ID with the user search tool. Keep the order given. If any can't be resolved to exactly one person, stop and say which.
+1. **People.** Resolve each argument (other than `status`, `tz=...` and `tacos=...`, which work as in ioutaco) to a Slack user ID with the user search tool. Keep the order given. If any can't be resolved to exactly one person, stop and say which.
 2. **Channel.** Find the #celebrate channel ID with the channel search tool.
 3. **Who, when, used today.** Do ioutaco's steps 1 and 4 (see `../ioutaco/SKILL.md`).
 4. **Recent tacos.** Search `:taco: from:<@ME> after:<after>` across all channels, detailed, `include_context: false`, every page. Collect each result as `{"ts": <Message_ts>, "text": <text>}` into `given`.
@@ -21,6 +21,7 @@ Uses `../ioutaco/allocate.py` (path relative to this file).
    {
      "me": "U...",
      "tz": "<tz>",
+     "allowance": <tacos>,
      "ious": [],
      "today_messages": ["..."],
      "today_reactions": ["U..."],
@@ -37,5 +38,5 @@ Uses `../ioutaco/allocate.py` (path relative to this file).
 
 ## Rules (enforced by allocate.py)
 
-- The rest of the day's 5 goes one taco at a time round robin over the list, one message per person. Whoever least recently got a `:taco:` from the user (in the last 2 weeks) goes first; anyone with none goes before everyone else. Ties follow the list order, rotated daily.
-- Fridays also fill Saturday and Sunday (10:00), 5 tacos each.
+- The rest of the day's allowance (`tacos`, default 5) goes one taco at a time round robin over the list, one message per person. Whoever least recently got a `:taco:` from the user (in the last 2 weeks) goes first; anyone with none goes before everyone else. Ties follow the list order, rotated daily.
+- Fridays also fill Saturday and Sunday (10:00), a full allowance each.

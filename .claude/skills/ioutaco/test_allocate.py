@@ -36,6 +36,16 @@ class PlanTest(unittest.TestCase):
         p = run([], today=["<@%s> <@%s|Bee> :taco::taco:" % (A, B)])
         self.assertEqual(p["used_today"], 4)
 
+    def test_manager_allowance_of_ten(self):
+        p = plan({"me": ME, "now": FRI_5PM, "allowance": 10, "today_messages": ["<@UX> :taco::taco:"],
+                  "ious": [iou("<@%s> %s" % (A, ":iou-taco:" * 12), ts(2026, 12, 10))]})
+        self.assertEqual(p["left_today"], 8)
+        got = [(x["tacos"], x["post_at_local"][:3]) for x in p["payments"]]
+        self.assertEqual(got, [(10, "Sat"), (2, "Sun")])  # blocks of 10; 10 doesn't fit in today's 8
+
+    def test_no_allowance_means_five(self):
+        self.assertEqual(run([])["left_today"], 5)
+
     def test_reactions_cost_one_each(self):
         p = plan({"me": ME, "now": THU_5PM, "ious": [], "today_messages": [], "today_reactions": [A, B, ME]})
         self.assertEqual(p["used_today"], 2)

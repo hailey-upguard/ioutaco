@@ -1,6 +1,6 @@
 ---
 name: update-scheduled-task
-description: Change the timezone or the tacoprinter people on an existing ioutaco/tacoprinter scheduled task, in place, and bring out-of-date defaults (like the 5:30pm run time) up to date. Use when asked to update the scheduled task, change the taco timezone, or add or remove people from the taco printer.
+description: Change the timezone, tacos per day or the tacoprinter people on an existing ioutaco/tacoprinter scheduled task, in place, and bring out-of-date defaults (like the 5:30pm run time) up to date. Use when asked to update the scheduled task, change the taco timezone, or add or remove people from the taco printer.
 ---
 
 # update-scheduled-task
@@ -12,7 +12,7 @@ Edits the scheduled task that `/setup-ioutaco` created. Walk the user through it
    - None: tell them to run `/setup-ioutaco` instead. Stop.
    - More than one: tell them only one should spend tacos and to run `/setup-ioutaco`, which cleans that up. Stop.
 
-2. **Read it.** From the prompt, note the commands, the `tz=` value (none means `Australia/Sydney`) and the `/tacoprinter` people. Look up each person's name with the Slack user profile tool. Show the user the current timezone, people and run time.
+2. **Read it.** From the prompt, note the commands, the `tz=` value (none means `Australia/Sydney`), the `tacos=` value (none means 5) and the `/tacoprinter` people. Look up each person's name with the Slack user profile tool. Show the user the current timezone, tacos per day, people and run time.
 
    Compare the task with what `/setup-ioutaco` would create now for the same commands, timezone and people. Each difference is an out-of-date default, for example:
 
@@ -20,10 +20,13 @@ Edits the scheduled task that `/setup-ioutaco` created. Walk the user through it
    - cron has no `CRON_TZ=` prefix, or its zone doesn't match `tz=`
    - a command has no `tz=`
 
+   A missing `tacos=` is not out of date; it means 5.
+
 3. **What to change.** Ask with AskUserQuestion, both questions in one call:
 
    - `multiSelect: true`, "What do you want to change?"
      - **Timezone**
+     - **Tacos per day**
      - **People**: only offer this if the prompt has `/tacoprinter`.
    - One question per out-of-date default, single select, e.g. "Your schedule is currently 4:00pm. Change to the default, 5:30pm?":
 
@@ -34,12 +37,14 @@ Edits the scheduled task that `/setup-ioutaco` created. Walk the user through it
 
    If they pick nothing to change and every default is kept, stop.
 
-4. **Timezone.** Read the user's Slack profile timezone. Ask with AskUserQuestion:
+4. **Timezone.** Read the machine's timezone as `/setup-ioutaco` does. Ask with AskUserQuestion:
 
-   - **<profile timezone> (Recommended)**: from their Slack profile. Mark it "(current)" too if it's the current one.
-   - **<current timezone> (current)**: only if different from the profile one.
-   - **Australia**: then ask **Australia/Sydney**, **Australia/Brisbane** or **Australia/Adelaide**.
-   - **Europe**: then ask **Europe/Zurich** or **Europe/Dublin**.
+   - **<machine timezone> (Recommended)**: this computer's timezone. Mark it "(current)" too if it's the current one.
+   - **<current timezone> (current)**: only if different from the machine one. If it's the same, offer **Australia/Sydney** instead (or **UTC** if that's the machine one too).
+
+   Say in the question that they can type another IANA timezone in Other, and check it as `/setup-ioutaco` does.
+
+   **Tacos per day.** Ask as in `/setup-ioutaco` (recommend 10 if their Slack title has "manager", "vice president", "chief" or "lead", else 5), marking the current value "(current)".
 
 5. **People.** AskUserQuestion can't pre-tick options, so ask who to **remove**; everyone not ticked stays.
 
@@ -51,7 +56,7 @@ Edits the scheduled task that `/setup-ioutaco` created. Walk the user through it
 
 6. **Build the new task.**
 
-   - Prompt: the current prompt with each command's `tz=` set to the new timezone (added if missing) and the `/tacoprinter` people replaced by the new list as user IDs. Keep everything else, including command order.
+   - Prompt: the current prompt with each command's `tz=` set to the new timezone (added if missing), `tacos=` set to the new number if they changed it, and the `/tacoprinter` people replaced by the new list as user IDs. Keep everything else, including command order.
    - Cron: `CRON_TZ=<timezone> 30 17 * * 1-5`, unless they chose to keep the current run time; then keep its hours and days, still with the `CRON_TZ=` prefix.
    - Apply every out-of-date default they chose to change.
 

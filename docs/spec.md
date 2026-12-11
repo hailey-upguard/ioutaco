@@ -12,7 +12,7 @@ The original ask was a script that replies in the IOU thread with `:taco:` the n
 ## How the taco system works
 
 - A taco bot in Slack counts `:taco:` emoji. A message that mentions people and contains N `:taco:` gives N tacos to **each** mentioned person. `@a @b :taco::taco:` costs 4.
-- Everyone has an allowance of 5 tacos a day. It applies on weekends too.
+- Most people have an allowance of 5 tacos a day; managers get 10. It applies on weekends too.
 - The allowance resets daily. Assumed to be midnight in the user's timezone; not verified.
 - Only exact `:taco:` counts. Lookalikes such as `:taco-wave:` or `:christmas_taco:` don't.
 - `:iou-taco:` is a custom emoji and only a convention: the bot ignores it. People post `@person :iou-taco: :iou-taco:` meaning "I owe you 2 tacos". An IOU naming several people owes each of them the full count.
@@ -26,10 +26,10 @@ Requirements as the owner gave them:
 
 1. **No Slack app.** Use each person's own Slack connector in Claude (claude.ai MCP) so messages post as them.
 2. **Runs in Claude's cloud** as a Claude Code scheduled task (`/schedule`), so no laptop needs to be on. No GCP resources.
-3. **Schedule:** once a day at 5:30pm, Monday to Friday, in the user's timezone. Setup recommends the timezone on the user's Slack profile and also offers Australia/Sydney, Australia/Brisbane, Australia/Adelaide, Europe/Zurich and Europe/Dublin. Passed to the commands as `tz=<timezone>`; without it they use Australia/Sydney.
-4. **Daily budget:** at 5:30pm, spend whatever is left of that day's 5 tacos.
-5. **Weekends:** the Friday run also spends Saturday's and Sunday's 5 tacos each, scheduled for 10am.
-6. **Full blocks:** an IOU to a person is paid in one message if it's 5 or fewer. Bigger ones are paid in blocks of 5. Never part-pay a block.
+3. **Schedule:** once a day at 5:30pm, Monday to Friday, in the user's timezone. Setup recommends the machine's timezone and also offers Australia/Sydney, or any IANA timezone typed in. Passed to the commands as `tz=<timezone>`; without it they use Australia/Sydney.
+4. **Daily budget:** at 5:30pm, spend whatever is left of that day's allowance. Passed as `tacos=<n>`; without it, 5. Setup asks, recommending 10 if the Slack profile title has "manager", "vice president", "chief" or "lead".
+5. **Weekends:** the Friday run also spends Saturday's and Sunday's full allowance, scheduled for 10am.
+6. **Full blocks:** an IOU to a person is paid in one message if it's no more than the allowance. Bigger ones are paid in blocks of the allowance. Never part-pay a block.
 7. **Order:** oldest IOU first. A smaller later IOU may jump the queue if it fits the remaining budget.
 8. **Lookback:** only IOUs from the last 2 weeks count. Older ones are ignored, paid or not. Raised from 3 days so Monday IOUs still get the Friday run's weekend tacos.
 9. **Channel:** #celebrate is the only channel searched for IOUs.
@@ -38,9 +38,9 @@ Requirements as the owner gave them:
 12. **tacoprinter:** spend leftover tacos round robin, one taco at a time, over a list given up front. One top-level message per person in #celebrate. Whoever least recently got a taco from the user goes first.
 13. **Separate commands:** `/ioutaco` and `/tacoprinter` are separate. They can be configured to run together in one scheduled task.
 14. **Setup helper:** `/setup-ioutaco` walks a teammate through setup with a multi-select of IOUs, printer or both.
-    - Rerunning it replaces the existing scheduled task, for example to add people to the printer.
+    - Rerunning it replaces the existing scheduled task, for example to add people to the printer. It never leaves an old ioutaco/tacoprinter task running: the first is updated in place, and any others are deleted, or turned off with a link to delete them if deleting isn't possible.
     - Before scheduling, Claude makes the user confirm they've deleted their hand-scheduled taco messages.
-    - `/update-scheduled-task` edits the existing task in place: timezone, and who's on the printer (a multi-select of current people to remove, plus names typed in to add). It also asks, one question each, whether to reset anything that differs from setup's current defaults, such as the 5:30pm run time, with the reset recommended.
+    - `/update-scheduled-task` edits the existing task in place: timezone, tacos per day, and who's on the printer (a multi-select of current people to remove, plus names typed in to add). It also asks, one question each, whether to reset anything that differs from setup's current defaults, such as the 5:30pm run time, with the reset recommended.
 15. **Public repo** on the `hailey-upguard` GitHub account, so teammates can use it.
 16. **No colleagues' names or Slack IDs** in the repo. Use placeholders such as `@alice @bob`.
 17. **Commands are a public API.** People's scheduled tasks call `/ioutaco` and `/tacoprinter` with fixed prompts, and every run uses the latest skills from `main`. Never break a command's name or arguments. A breaking change ships as a new command (e.g. `/ioutaco-v2`), and `/setup-ioutaco` moves people over.
@@ -70,7 +70,7 @@ Weekday payments are scheduled 3 minutes after the run. They've posted, and so a
 
 The tacoprinter skill searches the user's `:taco:` messages from the lookback into `given`. Each day, the printer orders the list by when each person last got a `:taco:` from the user, oldest first, with people who got none first of all. IOU payments and earlier days in the same plan count too, so a Friday plan keeps rotating over the weekend.
 
-Ties (e.g. nobody has had one) fall back to starting at index `date.toordinal() * 5 % len(list)`, the position the rotation would be at if every earlier day had spent all 5 tacos, so it still moves on daily.
+Ties (e.g. nobody has had one) fall back to starting at index `date.toordinal() * allowance % len(list)`, the position the rotation would be at if every earlier day had spent the full allowance, so it still moves on daily.
 
 ### Components
 
@@ -96,7 +96,7 @@ Claude only collects Slack data and schedules messages. All the maths is in `all
   - `ious`: a list of `{channel, ts, thread_ts, text, thread_replies: [{user, ts, text}]}`. `text` is raw Slack text with `<@U...|Name>` mentions.
   - `today_messages`: a list of the texts of today's `:taco:` messages.
   - `today_reactions`: author user IDs of messages the user reacted to with `:taco:`, from `hasmy::taco: on:<today>`. One taco each; the user's own messages don't count.
-  - Optional: `now` (epoch seconds, for tests), `tz` (IANA name, default Australia/Sydney), `printer` (a list of user IDs), `printer_channel`, `reserved`, and `given` (`[{ts, text}]`, the user's `:taco:` messages from the lookback, for the printer's order).
+  - Optional: `now` (epoch seconds, for tests), `tz` (IANA name, default Australia/Sydney), `allowance` (tacos per day, default `ALLOWANCE`), `printer` (a list of user IDs), `printer_channel`, `reserved`, and `given` (`[{ts, text}]`, the user's `:taco:` messages from the lookback, for the printer's order).
 - **Output:**
   - `payments`: a list of `{channel, thread_ts, user, tacos, post_at, post_at_local, message}`. `thread_ts` is null for printer posts.
   - Also `used_today`, `left_today`, `unpaid_after_plan` and `skipped`.
@@ -109,7 +109,7 @@ Claude only collects Slack data and schedules messages. All the maths is in `all
 - **Search lag:** search takes a few minutes to index new messages, so anything posted just before a run may be missed.
 - **Unverified in the cloud:**
   - whether the claude.ai Slack connector works inside cloud scheduled runs (needs a one-off `/schedule` dry run);
-  - whether the `schedule` skill can delete tasks (setup falls back to telling the user).
+  - whether the `schedule` skill can delete tasks. The trigger API has no delete, so setup turns extras off and links them for the user to delete.
 - **Live use:** no live payment has been sent yet. Only dry runs against real data, and unit tests.
 - **Cron and daylight saving:** schedules use a `CRON_TZ=<timezone>` prefix. The docs don't say whether it follows daylight saving; assumed yes, not verified.
 
@@ -128,6 +128,7 @@ The tests cover:
 - full blocks and queue jumping
 - paid and part-paid threads
 - the lookback
+- the allowance (10, and 5 when unset)
 - weekend splitting
 - other timezones
 - self-mentions and lookalike emoji
