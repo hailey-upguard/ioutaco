@@ -45,11 +45,9 @@ Walk the user through it one step at a time. Keep messages short. Their answers 
    - It can't see scheduled Slack messages. Tacos they schedule by hand will be double-spent, so stop doing that.
    - If both: they run in one scheduled task, IOUs first. Two separate tasks would overspend, since neither sees the other's scheduled messages.
 
-5. **Dry run.** Run the prompt from step 2 with `status` added to each command and show the plan. Nothing is scheduled.
+5. **Clear hand-scheduled tacos.** Before scheduling anything, remind them: the tool can't see Slack scheduled messages, so any tacos they've already scheduled by hand will be double-spent. Ask (AskUserQuestion) whether they've deleted their scheduled taco messages in Slack (Drafts & sent → Scheduled). Don't continue until they say yes.
 
-6. **Clear hand-scheduled tacos.** Before scheduling anything, remind them: the tool can't see Slack scheduled messages, so any tacos they've already scheduled by hand will be double-spent. Ask (AskUserQuestion) whether they've deleted their scheduled taco messages in Slack (Drafts & sent → Scheduled). Don't continue until they say yes.
-
-7. **Schedule it.** Use the `schedule` skill to list their scheduled tasks and find every existing one whose prompt runs `/ioutaco` or `/tacoprinter`. Only one task may spend tacos, so never leave an old one running next to the new one.
+6. **Schedule it.** Use the `schedule` skill to list their scheduled tasks and find every existing one whose prompt runs `/ioutaco` or `/tacoprinter`. Only one task may spend tacos, so never leave an old one running next to the new one.
 
    - None: create a cloud scheduled task.
    - One or more: update the first in place with the new settings (and `enabled: true`), showing its old prompt next to the new one. Delete the rest. The API has no delete, so if the `schedule` skill can't delete either, turn each off with `enabled: false` and give the user its link to delete it on claude.ai.
@@ -63,4 +61,4 @@ Walk the user through it one step at a time. Keep messages short. Their answers 
 
    Do it without asking, then show what was created, replaced, deleted or turned off.
 
-8. **Check the cloud run.** Offer a one-off cloud run of the same prompt with `status` added, to confirm the Slack connector works there.
+7. **Check the cloud run.** Offer a one-off cloud run of the same prompt with `status` added, to confirm the Slack connector works there.
