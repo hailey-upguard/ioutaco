@@ -35,6 +35,10 @@ class PlanTest(unittest.TestCase):
         p = run([], today=["<@%s> <@%s|Bee> :taco::taco:" % (A, B)])
         self.assertEqual(p["used_today"], 4)
 
+    def test_reactions_cost_one_each(self):
+        p = plan({"me": ME, "now": THU_5PM, "ious": [], "today_messages": [], "today_reactions": [A, B, ME]})
+        self.assertEqual(p["used_today"], 2)
+
     def test_full_blocks_only_smaller_debt_jumps_queue(self):
         ious = [
             iou("<@%s> :iou-taco::iou-taco::iou-taco:" % A, ts(2026, 12, 9)),

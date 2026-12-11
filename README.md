@@ -21,6 +21,7 @@ Weekdays at 5pm Sydney, it finds your IOUs from the last 3 days, checks what you
 - IOUs of 5 or fewer are paid in one go; bigger ones in blocks of 5.
 - Oldest first, but a smaller IOU jumps the queue if it fits.
 - Only `:taco:` replies in the IOU's thread count as paid.
+- Today's count is a best guess from Slack search (your `:taco:` messages and reactions). HeyTaco has no API for tacos left, so it'll sometimes be off by a taco or two. Good enough is the goal.
 
 ## tacoprinter
 
@@ -41,7 +42,7 @@ To automate, run `/schedule` with repo `hailey-upguard/ioutaco`, prompt `/ioutac
 
 - Tests: `cd .claude/skills/ioutaco && python3 -m unittest test_allocate`. Stdlib only, Python 3.9.
 - Allowance, lookback, weekend post hour and post delay are constants in `allocate.py`.
-- Input: `{"me", "ious": [{channel, ts, thread_ts, text, thread_replies: [{user, ts, text}]}], "today_messages": [text]}`, optional `now`, plus `printer` (user IDs) and `printer_channel` for tacoprinter, and `reserved` (`{date: tacos}` already scheduled, by hand or by `/ioutaco` earlier in the session). `--dates` prints `today` and the exclusive Slack `after:` date.
+- Input: `{"me", "ious": [{channel, ts, thread_ts, text, thread_replies: [{user, ts, text}]}], "today_messages": [text], "today_reactions": [author user ID]}`, optional `now`, plus `printer` (user IDs) and `printer_channel` for tacoprinter, and `reserved` (`{date: tacos}` already scheduled, by hand or by `/ioutaco` earlier in the session). `--dates` prints `today` and the exclusive Slack `after:` date.
 - The Slack connector can't list or edit scheduled messages; `post_at` must be 2+ minutes ahead.
 
 </details>

@@ -17,7 +17,15 @@ Uses `../ioutaco/allocate.py` (path relative to this file).
 4. **Already scheduled.** If `/ioutaco` ran earlier in this session (or dry-ran, when this is a dry run too), total its `payments` tacos by the date of `post_at` (Sydney time) into `reserved`. Those messages haven't posted yet, so they aren't in today's count.
 5. **Plan.** Pipe this JSON to `python3 ../ioutaco/allocate.py`:
    ```json
-   {"me": "U...", "ious": [], "today_messages": ["..."], "printer": ["U...", "U..."], "printer_channel": "C...", "reserved": {"YYYY-MM-DD": 0}}
+   {
+     "me": "U...",
+     "ious": [],
+     "today_messages": ["..."],
+     "today_reactions": ["U..."],
+     "printer": ["U...", "U..."],
+     "printer_channel": "C...",
+     "reserved": { "YYYY-MM-DD": 0 }
+   }
    ```
    Do not edit the plan.
 6. If `status` was passed, print the plan and stop.

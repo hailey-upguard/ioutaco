@@ -133,6 +133,7 @@ def printer(data, day, budget):
 def plan(data):
     me = data["me"]
     used = sum(tacos_given(t, me) for t in data.get("today_messages", []))
+    used += sum(1 for author in data.get("today_reactions", []) if author != me)
     pending, skipped = debts(data)
     for d in pending:
         d["blocks"] = blocks(d["owed"], ALLOWANCE)
