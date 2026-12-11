@@ -5,14 +5,17 @@ description: Pay back :iou-taco: IOUs from #celebrate with :taco: thread replies
 
 # ioutaco
 
-Runs as the user through their Slack connector. Meant to run once at 5pm Sydney, Monday to Friday.
+Runs as the user through their Slack connector. Meant to run once at 5:30pm in the user's timezone, Monday to Friday.
 `allocate.py` (next to this file) does all the counting; you only collect Slack data and schedule messages.
 
-If the argument is `status`, do steps 1-5 and print the plan. Do not schedule anything.
+Arguments, in any order:
+
+- `status`: do steps 1-5 and print the plan. Do not schedule anything.
+- `tz=<IANA timezone>`, e.g. `tz=Europe/Dublin`: the user's timezone. Default `Australia/Sydney`.
 
 ## Steps
 
-1. **Who and when.** Get the user's Slack ID (the search tool's description states it; otherwise read the user's own profile). Run `python3 <this dir>/allocate.py --dates` for `today` and `after`.
+1. **Who and when.** Get the user's Slack ID (the search tool's description states it; otherwise read the user's own profile). Run `python3 <this dir>/allocate.py --dates <tz>` for `today` and `after`.
 
 2. **IOUs.** Search `:iou-taco: from:<@ME> in:#celebrate after:<after>` with the detailed format, `include_context: false`, every page. For each result keep:
 
@@ -28,7 +31,7 @@ If the argument is `status`, do steps 1-5 and print the plan. Do not schedule an
 5. **Plan.** Pipe this JSON to `python3 <this dir>/allocate.py`:
 
    ```json
-   {"me": "U...", "ious": [...], "today_messages": ["..."], "today_reactions": ["U..."]}
+   {"me": "U...", "tz": "<tz>", "ious": [...], "today_messages": ["..."], "today_reactions": ["U..."]}
    ```
 
    Do not edit the plan.

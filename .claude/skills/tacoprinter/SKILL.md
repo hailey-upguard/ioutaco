@@ -11,14 +11,15 @@ Uses `../ioutaco/allocate.py` (path relative to this file).
 
 ## Steps
 
-1. **People.** Resolve each argument (other than `status`) to a Slack user ID with the user search tool. Keep the order given. If any can't be resolved to exactly one person, stop and say which.
+1. **People.** Resolve each argument (other than `status` and `tz=...`, which works as in ioutaco) to a Slack user ID with the user search tool. Keep the order given. If any can't be resolved to exactly one person, stop and say which.
 2. **Channel.** Find the #celebrate channel ID with the channel search tool.
 3. **Who, when, used today.** Do ioutaco's steps 1 and 4 (see `../ioutaco/SKILL.md`).
-4. **Already scheduled.** If `/ioutaco` ran earlier in this session (or dry-ran, when this is a dry run too), total its `payments` tacos by the date of `post_at` (Sydney time) into `reserved`. Those messages haven't posted yet, so they aren't in today's count.
+4. **Already scheduled.** If `/ioutaco` ran earlier in this session (or dry-ran, when this is a dry run too), total its `payments` tacos by the date of `post_at` (in `tz`) into `reserved`. Those messages haven't posted yet, so they aren't in today's count.
 5. **Plan.** Pipe this JSON to `python3 ../ioutaco/allocate.py`:
    ```json
    {
      "me": "U...",
+     "tz": "<tz>",
      "ious": [],
      "today_messages": ["..."],
      "today_reactions": ["U..."],

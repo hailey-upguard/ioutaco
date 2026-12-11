@@ -13,7 +13,7 @@ The original ask was a script that replies in the IOU thread with `:taco:` the n
 
 - A taco bot in Slack counts `:taco:` emoji. A message that mentions people and contains N `:taco:` gives N tacos to **each** mentioned person. `@a @b :taco::taco:` costs 4.
 - Everyone has an allowance of 5 tacos a day. It applies on weekends too.
-- The allowance resets daily. Assumed to be midnight Sydney time; not verified.
+- The allowance resets daily. Assumed to be midnight in the user's timezone; not verified.
 - Only exact `:taco:` counts. Lookalikes such as `:taco-wave:` or `:christmas_taco:` don't.
 - `:iou-taco:` is a custom emoji and only a convention: the bot ignores it. People post `@person :iou-taco: :iou-taco:` meaning "I owe you 2 tacos". An IOU naming several people owes each of them the full count.
 - Most taco and IOU traffic is in #celebrate, and both tools only post there.
@@ -26,8 +26,8 @@ Requirements as the owner gave them:
 
 1. **No Slack app.** Use each person's own Slack connector in Claude (claude.ai MCP) so messages post as them.
 2. **Runs in Claude's cloud** as a Claude Code scheduled task (`/schedule`), so no laptop needs to be on. No GCP resources.
-3. **Schedule:** once a day at 5pm Sydney, Monday to Friday.
-4. **Daily budget:** at 5pm, spend whatever is left of that day's 5 tacos.
+3. **Schedule:** once a day at 5:30pm, Monday to Friday, in the user's timezone. Setup recommends the timezone on the user's Slack profile and also offers Australia/Sydney, Australia/Brisbane, Australia/Adelaide, Europe/Zurich and Europe/Dublin. Passed to the commands as `tz=<timezone>`; without it they use Australia/Sydney.
+4. **Daily budget:** at 5:30pm, spend whatever is left of that day's 5 tacos.
 5. **Weekends:** the Friday run also spends Saturday's and Sunday's 5 tacos each, scheduled for 10am.
 6. **Full blocks:** an IOU to a person is paid in one message if it's 5 or fewer. Bigger ones are paid in blocks of 5. Never part-pay a block.
 7. **Order:** oldest IOU first. A smaller later IOU may jump the queue if it fits the remaining budget.
@@ -82,7 +82,7 @@ For each day, the printer starts at index `date.toordinal() * 5 % len(list)`. Th
 
 Skills live in `.claude/skills/` so a cloud scheduled task that checks out the repo picks them up with no install step.
 
-Claude only collects Slack data and schedules messages. All the maths is in `allocate.py` (stdlib only, Python 3.9+, `zoneinfo` for Australia/Sydney) so it's deterministic and testable. The skills tell Claude not to edit the plan.
+Claude only collects Slack data and schedules messages. All the maths is in `allocate.py` (stdlib only, Python 3.9+, `zoneinfo` for the user's timezone) so it's deterministic and testable. The skills tell Claude not to edit the plan.
 
 ### allocate.py
 
@@ -92,7 +92,7 @@ Claude only collects Slack data and schedules messages. All the maths is in `all
   - `ious`: a list of `{channel, ts, thread_ts, text, thread_replies: [{user, ts, text}]}`. `text` is raw Slack text with `<@U...|Name>` mentions.
   - `today_messages`: a list of the texts of today's `:taco:` messages.
   - `today_reactions`: author user IDs of messages the user reacted to with `:taco:`, from `hasmy::taco: on:<today>`. One taco each; the user's own messages don't count.
-  - Optional: `now` (epoch seconds, for tests), `printer` (a list of user IDs), `printer_channel`, and `reserved`.
+  - Optional: `now` (epoch seconds, for tests), `tz` (IANA name, default Australia/Sydney), `printer` (a list of user IDs), `printer_channel`, and `reserved`.
 - **Output:**
   - `payments`: a list of `{channel, thread_ts, user, tacos, post_at, post_at_local, message}`. `thread_ts` is null for printer posts.
   - Also `used_today`, `left_today`, `unpaid_after_plan` and `skipped`.
@@ -107,7 +107,7 @@ Claude only collects Slack data and schedules messages. All the maths is in `all
   - whether the claude.ai Slack connector works inside cloud scheduled runs (needs a one-off `/schedule` dry run);
   - whether the `schedule` skill can delete tasks (setup falls back to telling the user).
 - **Live use:** no live payment has been sent yet. Only dry runs against real data, and unit tests.
-- **Cron and daylight saving:** cron in UTC needs adjusting at the AEDT/AEST changeover if the scheduler doesn't support time zones.
+- **Cron and daylight saving:** schedules use a `CRON_TZ=<timezone>` prefix. The docs don't say whether it follows daylight saving; assumed yes, not verified.
 
 ## Testing
 
@@ -125,6 +125,7 @@ The tests cover:
 - paid and part-paid threads
 - the lookback
 - weekend splitting
+- other timezones
 - self-mentions and lookalike emoji
 - IOUs inside threads
 - the printer's spend, rotation and weekend fill

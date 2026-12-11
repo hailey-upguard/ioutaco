@@ -1,5 +1,6 @@
 import unittest
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from allocate import TZ, plan
 
@@ -116,6 +117,16 @@ class PrinterTest(unittest.TestCase):
         for x in p["payments"]:
             days[x["post_at_local"][:3]] = days.get(x["post_at_local"][:3], 0) + x["tacos"]
         self.assertEqual(days, {"Sat": 5, "Sun": 5})
+
+    def test_other_timezone(self):
+        dublin = ZoneInfo("Europe/Dublin")
+        fri_5pm = datetime(2026, 12, 11, 17, tzinfo=dublin).timestamp()  # Sat 4am in Sydney
+        p = plan({"me": ME, "now": fri_5pm, "ious": [], "today_messages": [], "printer": [A],
+                  "printer_channel": "CCEL", "tz": "Europe/Dublin"})
+        self.assertEqual(p["today"], "2026-12-11")
+        got = [x["post_at_local"] for x in p["payments"]]
+        self.assertEqual(got, ["Fri 11 Dec 17:03", "Sat 12 Dec 10:00", "Sun 13 Dec 10:00"])
+        self.assertEqual(p["payments"][1]["post_at"], datetime(2026, 12, 12, 10, tzinfo=dublin).timestamp())
 
     def test_reserved_reduces_budget(self):
         p = plan({"me": ME, "now": FRI_5PM, "ious": [], "today_messages": [], "printer": [A],

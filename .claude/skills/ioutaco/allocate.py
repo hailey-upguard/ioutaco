@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plan :iou-taco: repayments.
 
-  allocate.py --dates   print today's date and the Slack `after:` date for the lookback
+  allocate.py --dates [TZ]   print today's date and the Slack `after:` date for the lookback
   allocate.py           read the collected Slack data as JSON on stdin, print a payment plan
 """
 import json
@@ -43,26 +43,31 @@ def blocks(owed, size):
     return out
 
 
-def local_date(ts):
-    return datetime.fromtimestamp(float(ts), TZ).date()
+def zone(data):
+    return ZoneInfo(data["tz"]) if data.get("tz") else TZ
 
 
-def dates(now):
-    today = datetime.fromtimestamp(now, TZ).date()
+def local_date(ts, tz):
+    return datetime.fromtimestamp(float(ts), tz).date()
+
+
+def dates(now, tz=TZ):
+    today = datetime.fromtimestamp(now, tz).date()
     # Slack's after: is exclusive, so go one day further back.
     return {"today": today.isoformat(), "after": (today - timedelta(days=LOOKBACK_DAYS + 1)).isoformat()}
 
 
 def debts(data):
     me = data["me"]
-    cutoff = date.fromisoformat(dates(data["now"])["today"]) - timedelta(days=LOOKBACK_DAYS)
+    tz = zone(data)
+    cutoff = date.fromisoformat(dates(data["now"], tz)["today"]) - timedelta(days=LOOKBACK_DAYS)
 
     # Group IOUs by (thread, recipient) so payments in a thread are credited oldest IOU first.
     groups = {}
     replies = {}
     skipped = []
     for iou in data["ious"]:
-        if local_date(iou["ts"]) < cutoff:
+        if local_date(iou["ts"], tz) < cutoff:
             continue
         count = len(IOU_TACO.findall(iou["text"]))
         recipients = mentions(iou["text"], me)
@@ -92,14 +97,14 @@ def debts(data):
     return out, skipped
 
 
-def days(now, used_today, reserved):
+def days(now, used_today, reserved, tz):
     """reserved maps ISO date -> tacos already scheduled by hand for that day (the connector can't see them)."""
-    local = datetime.fromtimestamp(now, TZ)
+    local = datetime.fromtimestamp(now, tz)
     out = [{"date": local.date(), "budget": ALLOWANCE - used_today, "post_at": int(now) + POST_DELAY_SECONDS}]
     if local.weekday() == 4:  # Friday: also spend Saturday's and Sunday's allowance
         for offset in (1, 2):
             d = local.date() + timedelta(days=offset)
-            at = datetime(d.year, d.month, d.day, WEEKEND_POST_HOUR, tzinfo=TZ)
+            at = datetime(d.year, d.month, d.day, WEEKEND_POST_HOUR, tzinfo=tz)
             out.append({"date": d, "budget": ALLOWANCE, "post_at": int(at.timestamp())})
     for day in out:
         day["budget"] = max(0, day["budget"] - reserved.get(day["date"].isoformat(), 0))
@@ -125,13 +130,14 @@ def printer(data, day, budget):
         "user": user,
         "tacos": n,
         "post_at": day["post_at"],
-        "post_at_local": datetime.fromtimestamp(day["post_at"], TZ).strftime("%a %d %b %H:%M"),
+        "post_at_local": datetime.fromtimestamp(day["post_at"], zone(data)).strftime("%a %d %b %H:%M"),
         "message": "<@%s> %s" % (user, ":taco:" * n),
     } for user, n in counts.items()]
 
 
 def plan(data):
     me = data["me"]
+    tz = zone(data)
     used = sum(tacos_given(t, me) for t in data.get("today_messages", []))
     used += sum(1 for author in data.get("today_reactions", []) if author != me)
     pending, skipped = debts(data)
@@ -139,7 +145,7 @@ def plan(data):
         d["blocks"] = blocks(d["owed"], ALLOWANCE)
 
     payments = []
-    for day in days(data["now"], used, data.get("reserved", {})):
+    for day in days(data["now"], used, data.get("reserved", {}), tz):
         budget = day["budget"]
         for d in pending:
             if d["blocks"] and d["blocks"][0] <= budget:
@@ -151,7 +157,7 @@ def plan(data):
                     "user": d["user"],
                     "tacos": n,
                     "post_at": day["post_at"],
-                    "post_at_local": datetime.fromtimestamp(day["post_at"], TZ).strftime("%a %d %b %H:%M"),
+                    "post_at_local": datetime.fromtimestamp(day["post_at"], tz).strftime("%a %d %b %H:%M"),
                     "message": "<@%s> %s paying off my IOU" % (d["user"], ":taco:" * n),
                 })
         payments += printer(data, day, budget)
@@ -161,7 +167,7 @@ def plan(data):
         for d in pending if d["blocks"]
     ]
     return {
-        "today": dates(data["now"])["today"],
+        "today": dates(data["now"], tz)["today"],
         "used_today": used,
         "left_today": max(0, ALLOWANCE - used),
         "payments": payments,
@@ -171,8 +177,9 @@ def plan(data):
 
 
 def main():
-    if sys.argv[1:] == ["--dates"]:
-        print(json.dumps(dates(time.time())))
+    if sys.argv[1:2] == ["--dates"]:
+        tz = ZoneInfo(sys.argv[2]) if len(sys.argv) > 2 else TZ
+        print(json.dumps(dates(time.time(), tz)))
         return
     data = json.load(sys.stdin)
     data.setdefault("now", time.time())
