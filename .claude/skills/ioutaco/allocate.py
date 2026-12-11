@@ -111,19 +111,33 @@ def days(now, used_today, reserved, tz):
     return out
 
 
-def printer(data, day, budget):
+def last_given(data):
+    """User -> ts of the latest :taco: the user gave them, from data["given"] (the user's :taco: messages)."""
+    last = {}
+    for msg in data.get("given", []):
+        if TACO.search(msg["text"]):
+            for user in mentions(msg["text"], data["me"]):
+                last[user] = max(last.get(user, 0), float(msg["ts"]))
+    return last
+
+
+def printer(data, day, budget, last):
     """Spread what's left of a day's budget round robin over data["printer"], one message per person.
 
-    Each day starts where the rotation would be after full days of ALLOWANCE, so it moves on daily without state.
+    Whoever least recently got a taco from the user goes first; never counts as least recent.
+    Ties follow the list, starting where the rotation would be after full days of ALLOWANCE,
+    so it still moves on daily without history. Updates `last` with what it plans.
     """
     users = [u for u in data.get("printer", []) if u != data["me"]]
     if not users or budget <= 0:
         return []
     start = day["date"].toordinal() * ALLOWANCE
+    users = sorted(users, key=lambda u: (last.get(u, 0), (users.index(u) - start) % len(users)))
     counts = {}
     for i in range(budget):
-        user = users[(start + i) % len(users)]
+        user = users[i % len(users)]
         counts[user] = counts.get(user, 0) + 1
+        last[user] = day["post_at"] + i * 0.001  # later tacos count as more recent
     return [{
         "channel": data["printer_channel"],
         "thread_ts": None,
@@ -144,6 +158,7 @@ def plan(data):
     for d in pending:
         d["blocks"] = blocks(d["owed"], ALLOWANCE)
 
+    last = last_given(data)
     payments = []
     for day in days(data["now"], used, data.get("reserved", {}), tz):
         budget = day["budget"]
@@ -151,6 +166,7 @@ def plan(data):
             if d["blocks"] and d["blocks"][0] <= budget:
                 n = d["blocks"].pop(0)
                 budget -= n
+                last[d["user"]] = day["post_at"] - 1
                 payments.append({
                     "channel": d["channel"],
                     "thread_ts": d["thread_ts"],
@@ -160,7 +176,7 @@ def plan(data):
                     "post_at_local": datetime.fromtimestamp(day["post_at"], tz).strftime("%a %d %b %H:%M"),
                     "message": "<@%s> %s paying off my IOU" % (d["user"], ":taco:" * n),
                 })
-        payments += printer(data, day, budget)
+        payments += printer(data, day, budget, last)
 
     unpaid = [
         {"channel": d["channel"], "thread_ts": d["thread_ts"], "user": d["user"], "owed": sum(d["blocks"])}

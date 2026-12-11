@@ -111,6 +111,23 @@ class PrinterTest(unittest.TestCase):
         fri = self.printer(FRI_5PM,today=["<@UX> :taco::taco::taco::taco:"])
         self.assertNotEqual(thu["payments"][0]["user"], fri["payments"][0]["user"])
 
+    def test_least_recent_first(self):
+        given = [{"ts": ts(2026, 12, 9), "text": "<@%s> :taco:" % A},
+                 {"ts": ts(2026, 12, 8), "text": "<@%s> :taco:" % B},
+                 {"ts": ts(2026, 12, 10), "text": "<@UCCC> :taco-wave:"}]  # not a :taco:, so C never got one
+        p = plan({"me": ME, "now": FRI_5PM, "ious": [], "printer": [A, B, "UCCC"], "printer_channel": "CCEL",
+                  "today_messages": ["<@UX> :taco::taco::taco::taco:"], "given": given})  # 1 left today
+        got = [(x["post_at_local"][:3], x["user"], x["tacos"]) for x in p["payments"]]
+        self.assertEqual(got, [("Fri", "UCCC", 1),
+                               ("Sat", B, 2), ("Sat", A, 2), ("Sat", "UCCC", 1),
+                               ("Sun", "UCCC", 2), ("Sun", B, 2), ("Sun", A, 1)])
+
+    def test_iou_payment_counts_as_recent(self):
+        p = plan({"me": ME, "now": THU_5PM, "printer": [A, B], "printer_channel": "CCEL",
+                  "ious": [iou("<@%s> :iou-taco:" % A, ts(2026, 12, 10))],
+                  "today_messages": ["<@UX> :taco::taco::taco:"]})  # 2 left: 1 IOU to A, 1 printed
+        self.assertEqual([(x["user"], x["thread_ts"] is None) for x in p["payments"]], [(A, False), (B, True)])
+
     def test_friday_fills_weekend(self):
         p = self.printer(FRI_5PM, today=["<@UX> :taco::taco::taco::taco::taco:"])
         days = {}

@@ -25,7 +25,7 @@ Weekdays at 5:30pm in your timezone (from your Slack profile at setup), it finds
 
 ## tacoprinter
 
-`/tacoprinter @alice @bob` spends the rest of the day's tacos round robin on the people you list, posted in #celebrate. The rotation starts on a different person each day. Separate from IOUs: to do both, run them in one scheduled task as `/ioutaco, then /tacoprinter @alice @bob`. Two separate tasks would overspend, since neither sees the other's scheduled messages.
+`/tacoprinter @alice @bob` spends the rest of the day's tacos round robin on the people you list, posted in #celebrate. Whoever you least recently gave a taco goes first. Separate from IOUs: to do both, run them in one scheduled task as `/ioutaco, then /tacoprinter @alice @bob`. Two separate tasks would overspend, since neither sees the other's scheduled messages.
 
 ## How it works
 
@@ -43,7 +43,7 @@ To automate, run `/schedule` with repo `hailey-upguard/ioutaco`, prompt `/ioutac
 - `/ioutaco` and `/tacoprinter` are a public API: scheduled tasks call them with fixed prompts and always run the latest `main`. Don't change their names or arguments in a breaking way; add a v2 command instead.
 - Tests: `cd .claude/skills/ioutaco && python3 -m unittest test_allocate`. Stdlib only, Python 3.9.
 - Allowance, lookback, weekend post hour and post delay are constants in `allocate.py`.
-- Input: `{"me", "ious": [{channel, ts, thread_ts, text, thread_replies: [{user, ts, text}]}], "today_messages": [text], "today_reactions": [author user ID]}`, optional `now` and `tz` (IANA, default Australia/Sydney), plus `printer` (user IDs) and `printer_channel` for tacoprinter, and `reserved` (`{date: tacos}` already scheduled, by hand or by `/ioutaco` earlier in the session). `--dates [tz]` prints `today` and the exclusive Slack `after:` date.
+- Input: `{"me", "ious": [{channel, ts, thread_ts, text, thread_replies: [{user, ts, text}]}], "today_messages": [text], "today_reactions": [author user ID]}`, optional `now` and `tz` (IANA, default Australia/Sydney), plus `printer` (user IDs), `printer_channel` and `given` (`[{ts, text}]`, your `:taco:` messages from the lookback) for tacoprinter, and `reserved` (`{date: tacos}` already scheduled, by hand or by `/ioutaco` earlier in the session). `--dates [tz]` prints `today` and the exclusive Slack `after:` date.
 - The Slack connector can't list or edit scheduled messages; `post_at` must be 2+ minutes ahead.
 
 </details>

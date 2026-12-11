@@ -35,7 +35,7 @@ Requirements as the owner gave them:
 9. **Channel:** #celebrate is the only channel searched for IOUs.
 10. **Already paid** means the user's own `:taco:` replies in the IOU's thread that mention that person. Fully paid IOUs are done.
 11. **No double-scheduling.** Payments must not repeat what's already been scheduled.
-12. **tacoprinter:** spend leftover tacos round robin, one taco at a time, over a list given up front. One top-level message per person in #celebrate. The rotation should move on each day.
+12. **tacoprinter:** spend leftover tacos round robin, one taco at a time, over a list given up front. One top-level message per person in #celebrate. Whoever least recently got a taco from the user goes first.
 13. **Separate commands:** `/ioutaco` and `/tacoprinter` are separate. They can be configured to run together in one scheduled task.
 14. **Setup helper:** `/setup-ioutaco` walks a teammate through setup with a multi-select of IOUs, printer or both.
     - Rerunning it replaces the existing scheduled task, for example to add people to the printer.
@@ -68,7 +68,9 @@ Weekday payments are scheduled 3 minutes after the run. They've posted, and so a
 
 ### Round robin without state
 
-For each day, the printer starts at index `date.toordinal() * 5 % len(list)`. This is the position the rotation would be at if every earlier day had spent all 5 tacos, so it moves on daily without saving anything.
+The tacoprinter skill searches the user's `:taco:` messages from the lookback into `given`. Each day, the printer orders the list by when each person last got a `:taco:` from the user, oldest first, with people who got none first of all. IOU payments and earlier days in the same plan count too, so a Friday plan keeps rotating over the weekend.
+
+Ties (e.g. nobody has had one) fall back to starting at index `date.toordinal() * 5 % len(list)`, the position the rotation would be at if every earlier day had spent all 5 tacos, so it still moves on daily.
 
 ### Components
 
@@ -94,7 +96,7 @@ Claude only collects Slack data and schedules messages. All the maths is in `all
   - `ious`: a list of `{channel, ts, thread_ts, text, thread_replies: [{user, ts, text}]}`. `text` is raw Slack text with `<@U...|Name>` mentions.
   - `today_messages`: a list of the texts of today's `:taco:` messages.
   - `today_reactions`: author user IDs of messages the user reacted to with `:taco:`, from `hasmy::taco: on:<today>`. One taco each; the user's own messages don't count.
-  - Optional: `now` (epoch seconds, for tests), `tz` (IANA name, default Australia/Sydney), `printer` (a list of user IDs), `printer_channel`, and `reserved`.
+  - Optional: `now` (epoch seconds, for tests), `tz` (IANA name, default Australia/Sydney), `printer` (a list of user IDs), `printer_channel`, `reserved`, and `given` (`[{ts, text}]`, the user's `:taco:` messages from the lookback, for the printer's order).
 - **Output:**
   - `payments`: a list of `{channel, thread_ts, user, tacos, post_at, post_at_local, message}`. `thread_ts` is null for printer posts.
   - Also `used_today`, `left_today`, `unpaid_after_plan` and `skipped`.
@@ -130,5 +132,5 @@ The tests cover:
 - other timezones
 - self-mentions and lookalike emoji
 - IOUs inside threads
-- the printer's spend, rotation and weekend fill
+- the printer's spend, rotation, least-recent-first order and weekend fill
 - `reserved`
