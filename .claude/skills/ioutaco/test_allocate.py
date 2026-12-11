@@ -113,6 +113,12 @@ class PrinterTest(unittest.TestCase):
             days[x["post_at_local"][:3]] = days.get(x["post_at_local"][:3], 0) + x["tacos"]
         self.assertEqual(days, {"Sat": 5, "Sun": 5})
 
+    def test_reserved_reduces_budget(self):
+        p = plan({"me": ME, "now": FRI_5PM, "ious": [], "today_messages": [], "printer": [A],
+                  "printer_channel": "CCEL", "reserved": {"2026-12-12": 5, "2026-12-13": 4}})
+        got = [(x["post_at_local"][:3], x["tacos"]) for x in p["payments"]]
+        self.assertEqual(got, [("Fri", 5), ("Sun", 1)])
+
     def test_skips_self(self):
         p = self.printer(THU_5PM, users=(ME, A))
         self.assertEqual([(x["user"], x["tacos"]) for x in p["payments"]], [(A, 5)])

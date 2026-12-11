@@ -92,14 +92,17 @@ def debts(data):
     return out, skipped
 
 
-def days(now, used_today):
+def days(now, used_today, reserved):
+    """reserved maps ISO date -> tacos already scheduled by hand for that day (the connector can't see them)."""
     local = datetime.fromtimestamp(now, TZ)
-    out = [{"date": local.date(), "budget": max(0, ALLOWANCE - used_today), "post_at": int(now) + POST_DELAY_SECONDS}]
+    out = [{"date": local.date(), "budget": ALLOWANCE - used_today, "post_at": int(now) + POST_DELAY_SECONDS}]
     if local.weekday() == 4:  # Friday: also spend Saturday's and Sunday's allowance
         for offset in (1, 2):
             d = local.date() + timedelta(days=offset)
             at = datetime(d.year, d.month, d.day, WEEKEND_POST_HOUR, tzinfo=TZ)
             out.append({"date": d, "budget": ALLOWANCE, "post_at": int(at.timestamp())})
+    for day in out:
+        day["budget"] = max(0, day["budget"] - reserved.get(day["date"].isoformat(), 0))
     return out
 
 
@@ -135,7 +138,7 @@ def plan(data):
         d["blocks"] = blocks(d["owed"], ALLOWANCE)
 
     payments = []
-    for day in days(data["now"], used):
+    for day in days(data["now"], used, data.get("reserved", {})):
         budget = day["budget"]
         for d in pending:
             if d["blocks"] and d["blocks"][0] <= budget:
