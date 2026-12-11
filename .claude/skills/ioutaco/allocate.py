@@ -179,7 +179,7 @@ def plan(data):
                     "tacos": n,
                     "post_at": day["post_at"],
                     "post_at_local": datetime.fromtimestamp(day["post_at"], tz).strftime("%a %d %b %H:%M"),
-                    "message": "<@%s> %s paying off my IOU" % (d["user"], ":taco:" * n),
+                    "message": "<@%s> %s" % (d["user"], ":taco:" * n),
                 })
         payments += printer(data, day, budget, last)
 

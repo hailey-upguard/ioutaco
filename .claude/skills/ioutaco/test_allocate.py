@@ -106,7 +106,7 @@ class PrinterTest(unittest.TestCase):
     def test_spends_leftover_after_ious(self):
         p = self.printer(THU_5PM, today=["<@UX> :taco:"], ious=[iou("<@%s> :iou-taco:" % A, ts(2026, 12, 10))])
         self.assertEqual(sum(x["tacos"] for x in p["payments"]), 4)
-        self.assertEqual(p["payments"][0]["message"], "<@%s> :taco: paying off my IOU" % A)
+        self.assertEqual(p["payments"][0]["message"], "<@%s> :taco:" % A)
         printed = p["payments"][1:]
         self.assertEqual(sum(x["tacos"] for x in printed), 3)
         self.assertTrue(all(x["thread_ts"] is None and x["channel"] == "CCEL" for x in printed))
