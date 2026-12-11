@@ -31,7 +31,7 @@ Requirements as the owner gave them:
 5. **Weekends:** the Friday run also spends Saturday's and Sunday's 5 tacos each, scheduled for 10am.
 6. **Full blocks:** an IOU to a person is paid in one message if it's 5 or fewer. Bigger ones are paid in blocks of 5. Never part-pay a block.
 7. **Order:** oldest IOU first. A smaller later IOU may jump the queue if it fits the remaining budget.
-8. **Lookback:** only IOUs from the last 3 days count. Older ones are ignored, paid or not. The owner chose 3 over 7, knowing that Monday and Tuesday IOUs miss the Friday weekend run.
+8. **Lookback:** only IOUs from the last 2 weeks count. Older ones are ignored, paid or not. Raised from 3 days so Monday IOUs still get the Friday run's weekend tacos.
 9. **Channel:** #celebrate is the only channel searched for IOUs.
 10. **Already paid** means the user's own `:taco:` replies in the IOU's thread that mention that person. Fully paid IOUs are done.
 11. **No double-scheduling.** Payments must not repeat what's already been scheduled.
@@ -88,7 +88,7 @@ Claude only collects Slack data and schedules messages. All the maths is in `all
 
 ### allocate.py
 
-- **`--dates`** prints `{"today", "after"}`. `after` is today minus 4 days, because Slack's `after:` is exclusive, giving a 3-day lookback.
+- **`--dates`** prints `{"today", "after"}`. `after` is today minus 15 days, because Slack's `after:` is exclusive, giving a 14-day lookback.
 - **Input on stdin:**
   - `me`: the user's Slack ID.
   - `ious`: a list of `{channel, ts, thread_ts, text, thread_replies: [{user, ts, text}]}`. `text` is raw Slack text with `<@U...|Name>` mentions.
@@ -98,7 +98,7 @@ Claude only collects Slack data and schedules messages. All the maths is in `all
 - **Output:**
   - `payments`: a list of `{channel, thread_ts, user, tacos, post_at, post_at_local, message}`. `thread_ts` is null for printer posts.
   - Also `used_today`, `left_today`, `unpaid_after_plan` and `skipped`.
-- **Constants at the top:** `ALLOWANCE = 5`, `LOOKBACK_DAYS = 3`, `WEEKEND_POST_HOUR = 10`, `POST_DELAY_SECONDS = 180`.
+- **Constants at the top:** `ALLOWANCE = 5`, `LOOKBACK_DAYS = 14`, `WEEKEND_POST_HOUR = 10`, `POST_DELAY_SECONDS = 180`.
 
 ## Known gaps
 

@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Australia/Sydney")
 ALLOWANCE = 5
-LOOKBACK_DAYS = 3
+LOOKBACK_DAYS = 14
 WEEKEND_POST_HOUR = 10
 POST_DELAY_SECONDS = 180
 

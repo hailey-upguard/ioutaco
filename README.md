@@ -16,7 +16,7 @@ Then run `/setup-ioutaco`. The setup helper checks your Slack connector, picks i
 
 ## What it does
 
-Weekdays at 5:30pm in your timezone (from your Slack profile at setup), it finds your IOUs from the last 3 days, checks what you've already paid in each thread, and replies with `:taco:` using whatever's left of today's 5. Fridays it also spends Saturday's and Sunday's tacos (10am).
+Weekdays at 5:30pm in your timezone (from your Slack profile at setup), it finds your IOUs from the last 2 weeks, checks what you've already paid in each thread, and replies with `:taco:` using whatever's left of today's 5. Fridays it also spends Saturday's and Sunday's tacos (10am).
 
 - IOUs of 5 or fewer are paid in one go; bigger ones in blocks of 5.
 - Oldest first, but a smaller IOU jumps the queue if it fits.

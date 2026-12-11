@@ -63,8 +63,8 @@ class PlanTest(unittest.TestCase):
         p = run([iou("<@%s> :iou-taco::iou-taco::iou-taco:" % A, at, [paid])])
         self.assertEqual(p["payments"][0]["tacos"], 2)
 
-    def test_lookback_three_days(self):
-        p = run([iou("<@%s> :iou-taco:" % A, ts(2026, 12, 6)), iou("<@%s> :iou-taco:" % B, ts(2026, 12, 7))])
+    def test_lookback_two_weeks(self):
+        p = run([iou("<@%s> :iou-taco:" % A, ts(2026, 11, 25)), iou("<@%s> :iou-taco:" % B, ts(2026, 11, 26))])
         self.assertEqual([x["user"] for x in p["payments"]], [B])
 
     def test_over_five_split_into_blocks_across_weekend(self):

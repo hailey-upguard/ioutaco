@@ -33,7 +33,7 @@ Walk the user through it one step at a time. Keep messages short. Their answers 
 4. **How it behaves.** Tell them, briefly:
 
    - Runs weekdays at 5:30pm in their timezone. Uses what's left of the day's 5 tacos; Fridays also spend Saturday's and Sunday's (10am).
-   - IOUs: only reads IOUs in #celebrate from the last 3 days. Only `:taco:` replies in the IOU's thread count as paid.
+   - IOUs: only reads IOUs in #celebrate from the last 2 weeks. Only `:taco:` replies in the IOU's thread count as paid.
    - It can't see scheduled Slack messages. Tacos they schedule by hand will be double-spent, so stop doing that.
    - If both: they run in one scheduled task, IOUs first. Two separate tasks would overspend, since neither sees the other's scheduled messages.
 

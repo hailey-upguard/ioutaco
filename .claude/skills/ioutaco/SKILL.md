@@ -42,7 +42,7 @@ Arguments, in any order:
 
 ## Rules (enforced by allocate.py)
 
-- Only IOUs from the last 3 days count. Older ones are ignored, paid or not.
+- Only IOUs from the last 2 weeks count. Older ones are ignored, paid or not.
 - What's been paid comes from the user's own `:taco:` replies in the IOU thread. Tacos given elsewhere don't count.
 - Debts of 5 or fewer are paid in one message, or wait. Bigger ones go in blocks of 5. Oldest first; a smaller debt jumps the queue if it fits.
 - Today's budget is 5 minus the tacos already given today (each `:taco:` times the number of people mentioned, plus one per `:taco:` reaction, counted on the day the reacted message was posted). On Fridays it also plans Saturday and Sunday at 10:00, 5 tacos each.
