@@ -1,0 +1,39 @@
+# ioutaco
+
+Claude Code skill that pays back your `:iou-taco:` IOUs in #celebrate. Posts as you via your Slack connector, no Slack app needed. Runs as a Claude scheduled task in Anthropic's cloud, so your laptop doesn't need to be on.
+
+## What it does
+
+Weekdays at 5pm Sydney, it finds your IOUs from the last 3 days, checks what you've already paid in each thread, and replies with `:taco:` using whatever's left of today's 5. Fridays it also spends Saturday's and Sunday's tacos (10am).
+
+- IOUs of 5 or fewer are paid in one go; bigger ones in blocks of 5.
+- Oldest first, but a smaller IOU jumps the queue if it fits.
+- Only `:taco:` replies in the IOU's thread count as paid.
+
+## How it works
+
+`SKILL.md` tells Claude how to pull IOUs, threads and today's tacos from Slack. `allocate.py` does the maths and returns the messages to schedule. Payments post 3 minutes after the run, so the next run sees them.
+
+## Setup
+
+Needs Claude Code and the Slack connector in claude.ai (Settings → Connectors).
+
+```sh
+git clone https://github.com/hailey-upguard/ioutaco
+cd ioutaco
+claude
+```
+
+`/ioutaco status` is a dry run. `/ioutaco` schedules for real.
+
+To automate, run `/schedule` with repo `hailey-upguard/ioutaco`, prompt `/ioutaco`, weekdays 5pm Sydney (`0 6 * * 1-5` UTC in AEDT, `0 7 * * 1-5` in AEST). Run it once a day only.
+
+<details>
+<summary>Notes for Claude</summary>
+
+- Tests: `cd .claude/skills/ioutaco && python3 -m unittest test_allocate`. Stdlib only, Python 3.9.
+- Allowance, lookback, weekend post hour and post delay are constants in `allocate.py`.
+- Input: `{"me", "ious": [{channel, ts, thread_ts, text, thread_replies: [{user, ts, text}]}], "today_messages": [text]}`, optional `now`. `--dates` prints `today` and the exclusive Slack `after:` date.
+- The Slack connector can't list or edit scheduled messages; `post_at` must be 2+ minutes ahead.
+
+</details>
