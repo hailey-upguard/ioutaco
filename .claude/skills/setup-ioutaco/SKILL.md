@@ -28,7 +28,9 @@ Walk the user through it one step at a time. Keep messages short. Don't create a
 
 5. **Dry run.** Run the prompt from step 2 with `status` added to each command and show the plan. Nothing is scheduled.
 
-6. **Schedule it.** Once they're happy, use the `schedule` skill to list their scheduled tasks and find any whose prompt runs `/ioutaco` or `/tacoprinter`.
+6. **Clear hand-scheduled tacos.** Before scheduling anything, remind them: the tool can't see Slack scheduled messages, so any tacos they've already scheduled by hand will be double-spent. Ask (AskUserQuestion) whether they've deleted their scheduled taco messages in Slack (Drafts & sent → Scheduled). Don't continue until they say yes.
+
+7. **Schedule it.** Once they're happy, use the `schedule` skill to list their scheduled tasks and find any whose prompt runs `/ioutaco` or `/tacoprinter`.
    - None: create a cloud scheduled task.
    - One: show its current prompt next to the new one and replace it: update it in place, or delete it and create the new one if updating isn't possible.
    - More than one: replace the first and delete the rest, so only one task spends tacos.
@@ -40,4 +42,4 @@ Walk the user through it one step at a time. Keep messages short. Don't create a
 
    Show what will be created, replaced or deleted and get a yes first. If a delete isn't possible from here, tell them which task to remove in the scheduled tasks page on claude.ai.
 
-7. **Check the cloud run.** Offer a one-off cloud run of the same prompt with `status` added, to confirm the Slack connector works there.
+8. **Check the cloud run.** Offer a one-off cloud run of the same prompt with `status` added, to confirm the Slack connector works there.
