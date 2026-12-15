@@ -5,7 +5,7 @@ description: Spend all of today's leftover tacos (plus Saturday's and Sunday's o
 
 # tacoprinter
 
-Whatever is left of each day's budget goes round robin to the people given as arguments, posted top-level in #celebrate. Doesn't touch IOUs; that's `/ioutaco`. To do both, run `/ioutaco` first, then `/tacoprinter`, in the same session.
+Whatever is left of each day's budget goes round robin to the people given as arguments, posted top-level in #celebrate. Doesn't touch IOUs; that's `/ioutaco`. To do both, run `/ioutaco` first, then `/tacoprinter`, in the same session. It misses reactions that `/tacoreactor` added in the same session and would overspend, so run `/tacoreactor` after it, not before.
 
 Uses `../ioutaco/allocate.py` (path relative to this file).
 
@@ -22,7 +22,7 @@ Uses `../ioutaco/allocate.py` (path relative to this file).
      "tz": "<tz>",
      "ious": [],
      "today_messages": ["..."],
-     "today_reactions": ["U..."],
+     "today_reactions": [{ "author": "U...", "text": "..." }],
      "printer": ["U...", "U..."],
      "printer_channel": "C...",
      "reserved": { "YYYY-MM-DD": 0 }

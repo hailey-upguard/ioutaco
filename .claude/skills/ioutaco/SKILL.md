@@ -5,7 +5,7 @@ description: Pay back :iou-taco: IOUs from #celebrate with :taco: thread replies
 
 # ioutaco
 
-Runs as the user through their Slack connector. Meant to run once at 5:30pm in the user's timezone, Monday to Friday.
+Runs as the user through their Slack connector. Meant to run once at 5:30pm in the user's timezone, Monday to Friday, or every day when the same task also runs `/tacoreactor`.
 `allocate.py` (next to this file) does all the counting; you only collect Slack data and schedule messages.
 
 Arguments, in any order:
@@ -17,7 +17,7 @@ Arguments, in any order:
 
 1. **Who and when.** Get the user's Slack ID (the search tool's description states it; otherwise read the user's own profile). Run `python3 <this dir>/allocate.py --dates <tz>` for `today` and `after`.
 
-2. **IOUs.** Search `:iou-taco: from:<@ME> in:#celebrate after:<after>` with the detailed format, `include_context: false`, every page. For each result keep:
+2. **IOUs.** Search with `keywords: [":iou-taco:"]`, `filters: "from:<@ME> in:#celebrate after:<after>"`, the detailed format, `include_context: false`, every page. For each result keep:
 
    - `channel`: the channel ID
    - `ts`: the Message_ts
@@ -26,12 +26,12 @@ Arguments, in any order:
 
 3. **Threads.** For each distinct (channel, thread_ts or ts), read the thread with the detailed format and every page. Attach every message in it to each of that thread's IOUs as `thread_replies: [{user, ts, text}]` (user ID, not name).
 
-4. **Used today.** Search `:taco: from:<@ME> on:<today>` across all channels, detailed, `include_context: false`, every page. Collect the texts as `today_messages`. Then search `hasmy::taco: on:<today>` the same way and collect each result's author user ID as `today_reactions`.
+4. **Used today.** Search with `keywords: [":taco:"]`, `filters: "from:<@ME> on:<today>"` across all channels, detailed, `include_context: false`, every page. Collect the texts as `today_messages`. Then search with no keywords and `filters: "hasmy::taco: on:<today>"` the same way and collect each result as `{author, text}` (author user ID, text exactly as returned) in `today_reactions`.
 
 5. **Plan.** Pipe this JSON to `python3 <this dir>/allocate.py`:
 
    ```json
-   {"me": "U...", "tz": "<tz>", "ious": [...], "today_messages": ["..."], "today_reactions": ["U..."]}
+   {"me": "U...", "tz": "<tz>", "ious": [...], "today_messages": ["..."], "today_reactions": [{"author": "U...", "text": "..."}]}
    ```
 
    Do not edit the plan.
@@ -45,5 +45,5 @@ Arguments, in any order:
 - Only IOUs from the last 2 weeks count. Older ones are ignored, paid or not.
 - What's been paid comes from the user's own `:taco:` replies in the IOU thread. Tacos given elsewhere don't count.
 - Debts of 5 or fewer are paid in one message, or wait. Bigger ones go in blocks of 5. Oldest first; a smaller debt jumps the queue if it fits.
-- Today's budget is 5 minus the tacos already given today (each `:taco:` times the number of people mentioned, plus one per `:taco:` reaction, counted on the day the reacted message was posted). On Fridays it also plans Saturday and Sunday at 10:00, 5 tacos each.
+- Today's budget is 5 minus the tacos already given today (each `:taco:` times the number of people mentioned, plus one per person other than the user mentioned in each message the user reacted to with `:taco:`, or one for its author if it mentions nobody at all, counted on the day the reacted message was posted). On Fridays it also plans Saturday and Sunday at 10:00, 5 tacos each.
 - Today's payments post 3 minutes after the run, so they show up in the thread before the next run. Running twice on a Friday would double the weekend payments.
