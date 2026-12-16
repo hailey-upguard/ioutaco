@@ -11,7 +11,7 @@ Uses `../ioutaco/allocate.py` (path relative to this file).
 
 ## Steps
 
-1. **People.** Resolve each argument (other than `status` and `tz=...`, which works as in ioutaco) to a Slack user ID with the user search tool. If any can't be resolved to exactly one person, stop and say which.
+1. **People.** Resolve each argument (other than `status`, `tz=...` and `tacos=...`, which work as in ioutaco) to a Slack user ID with the user search tool. If any can't be resolved to exactly one person, stop and say which.
 2. **Channel.** Find the #celebrate channel ID with the channel search tool.
 3. **Who, when, used today.** Do ioutaco's steps 1 and 4 (see `../ioutaco/SKILL.md`). Keep `candidates_after` and `recent_after` from the `--dates` output too.
 4. **Already scheduled.** If `/ioutaco` or `/tacoprinter` ran earlier in this session (or dry-ran, when this is a dry run too), total their `payments` tacos by the date of `post_at` (in `tz`) into `reserved`. Those messages haven't posted yet, so they aren't in today's count.
@@ -21,6 +21,7 @@ Uses `../ioutaco/allocate.py` (path relative to this file).
    {
      "me": "U...",
      "tz": "<tz>",
+     "allowance": <tacos>,
      "ious": [],
      "today_messages": ["..."],
      "today_reactions": [{ "author": "U...", "text": "..." }],
@@ -48,7 +49,7 @@ Uses `../ioutaco/allocate.py` (path relative to this file).
 ## Rules (enforced by allocate.py)
 
 - A `:taco:` reaction gives one taco to each person mentioned in the message. The user never counts as a recipient, so a message that mentions only the user gives no taco.
-- Only today's budget is spent. Reactions can't be scheduled, so Fridays don't fill the weekend.
+- Only today's budget is spent: what is left of the daily allowance (`tacos`, default 5). Reactions can't be scheduled, so Fridays don't fill the weekend.
 - The candidate window is today and yesterday. If that holds fewer than 2 weekdays, it goes back further until it holds 2. `allocate.py` gives its start as `candidates_after`.
 - The per-person searches in step 7 only find messages that mention a listed person. A message that mentions nobody is never a candidate, though `allocate.py` would accept one.
 - A message qualifies when someone other than the user posted it, every person it mentions other than the user is on the list, and the user hasn't reacted to it with `:taco:` yet.

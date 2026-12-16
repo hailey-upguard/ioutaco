@@ -46,6 +46,16 @@ class PlanTest(unittest.TestCase):
         p = plan({"me": ME, "now": THU_5PM, "ious": [], "today_messages": [], "today_reactions": reactions})
         self.assertEqual(p["used_today"], 3)
 
+    def test_manager_allowance_of_ten(self):
+        p = plan({"me": ME, "now": FRI_5PM, "allowance": 10, "today_messages": ["<@UX> :taco::taco:"],
+                  "ious": [iou("<@%s> %s" % (A, ":iou-taco:" * 12), ts(2026, 12, 10))]})
+        self.assertEqual(p["left_today"], 8)
+        got = [(x["tacos"], x["post_at_local"][:3]) for x in p["payments"]]
+        self.assertEqual(got, [(10, "Sat"), (2, "Sun")])  # blocks of 10; 10 doesn't fit in today's 8
+
+    def test_no_allowance_means_five(self):
+        self.assertEqual(run([])["left_today"], 5)
+
     def test_full_blocks_only_smaller_debt_jumps_queue(self):
         ious = [
             iou("<@%s> :iou-taco::iou-taco::iou-taco:" % A, ts(2026, 12, 9)),
@@ -102,7 +112,7 @@ class PrinterTest(unittest.TestCase):
     def test_spends_leftover_after_ious(self):
         p = self.printer(THU_5PM, today=["<@UX> :taco:"], ious=[iou("<@%s> :iou-taco:" % A, ts(2026, 12, 10))])
         self.assertEqual(sum(x["tacos"] for x in p["payments"]), 4)
-        self.assertEqual(p["payments"][0]["message"], "<@%s> :taco: paying off my IOU" % A)
+        self.assertEqual(p["payments"][0]["message"], "<@%s> :taco:" % A)
         printed = p["payments"][1:]
         self.assertEqual(sum(x["tacos"] for x in printed), 3)
         self.assertTrue(all(x["thread_ts"] is None and x["channel"] == "CCEL" for x in printed))
@@ -116,6 +126,23 @@ class PrinterTest(unittest.TestCase):
         thu = self.printer(THU_5PM, today=["<@UX> :taco::taco::taco::taco:"])  # 1 left
         fri = self.printer(FRI_5PM,today=["<@UX> :taco::taco::taco::taco:"])
         self.assertNotEqual(thu["payments"][0]["user"], fri["payments"][0]["user"])
+
+    def test_least_recent_first(self):
+        given = [{"ts": ts(2026, 12, 9), "text": "<@%s> :taco:" % A},
+                 {"ts": ts(2026, 12, 8), "text": "<@%s> :taco:" % B},
+                 {"ts": ts(2026, 12, 10), "text": "<@UCCC> :taco-wave:"}]  # not a :taco:, so C never got one
+        p = plan({"me": ME, "now": FRI_5PM, "ious": [], "printer": [A, B, "UCCC"], "printer_channel": "CCEL",
+                  "today_messages": ["<@UX> :taco::taco::taco::taco:"], "given": given})  # 1 left today
+        got = [(x["post_at_local"][:3], x["user"], x["tacos"]) for x in p["payments"]]
+        self.assertEqual(got, [("Fri", "UCCC", 1),
+                               ("Sat", B, 2), ("Sat", A, 2), ("Sat", "UCCC", 1),
+                               ("Sun", "UCCC", 2), ("Sun", B, 2), ("Sun", A, 1)])
+
+    def test_iou_payment_counts_as_recent(self):
+        p = plan({"me": ME, "now": THU_5PM, "printer": [A, B], "printer_channel": "CCEL",
+                  "ious": [iou("<@%s> :iou-taco:" % A, ts(2026, 12, 10))],
+                  "today_messages": ["<@UX> :taco::taco::taco:"]})  # 2 left: 1 IOU to A, 1 printed
+        self.assertEqual([(x["user"], x["thread_ts"] is None) for x in p["payments"]], [(A, False), (B, True)])
 
     def test_friday_fills_weekend(self):
         p = self.printer(FRI_5PM, today=["<@UX> :taco::taco::taco::taco::taco:"])
@@ -308,6 +335,15 @@ class ReactorTest(unittest.TestCase):
         p = react(candidates, now=FRI_5PM, people=people, reserved={"2026-12-11": 2})
         self.assertEqual(sum(reaction["tacos"] for reaction in p["reactions"]), 3)
         self.assertEqual(p["payments"], [])
+
+    def test_allowance_sets_reactor_budget(self):
+        people = ["U%d" % n for n in range(9)]
+        candidates = [message(user, "news", ts(2026, 12, 10, hour)) for hour, user in enumerate(people, start=8)]
+        data = {"me": ME, "now": THU_5PM, "allowance": 10, "ious": [], "today_messages": [], "reactor": people}
+        self.assertEqual(plan(dict(data, candidates=[]))["unspent_today"], 10)
+        p = plan(dict(data, candidates=candidates))
+        self.assertEqual(sum(reaction["tacos"] for reaction in p["reactions"]), 9)
+        self.assertEqual(p["unspent_today"], 1)
 
     def test_same_plan_for_same_user_and_day_in_any_input_order(self):
         candidates = [message(user, "news %d" % hour, ts(2026, 12, 10, hour))
