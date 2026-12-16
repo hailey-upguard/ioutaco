@@ -82,7 +82,7 @@ The reactor counts the tacos each listed person got from the user in the last 5 
 
 ### Searching candidates per person
 
-Fetching every #celebrate message in the window is too much: one Monday window held about 665 messages over 34 pages, past the search tool's 20-page cap, for a run that needs about 5. So the skill first runs `allocate.py` with no candidates to get `reactor_order` and `unspent_today`. It stops there if `unspent_today` is 0. Otherwise it searches 5 people at a time in that order, with the raw mention `<@USER_ID>` as the keyword and `in:<#CHANNEL_ID> after:<candidates_after>` as the filter, and reruns `allocate.py` after each batch. It stops when `unspent_today` is 0 or no people are left. Search keywords are ANDed, so each search covers one person. The `concise` format has no Message_ts, so these searches use `detailed` with `include_context: false`.
+Fetching every #celebrate message in the window is too much: one Monday window held about 665 messages over 34 pages, past the search tool's 20-page cap, for a run that needs only a few. So the skill first runs `allocate.py` with no candidates to get `reactor_order` and `unspent_today`. It stops there if `unspent_today` is 0. Otherwise it searches the next `unspent_today` people in that order as one batch, with the raw mention `<@USER_ID>` as the keyword and `in:<#CHANNEL_ID> after:<candidates_after>` as the filter, and reruns `allocate.py` after each batch. It stops when `unspent_today` is 0 or no people are left. Search keywords are ANDed, so each search covers one person. The `concise` format has no Message_ts, so these searches use `detailed` with `include_context: false`.
 
 ### Components
 
@@ -94,7 +94,7 @@ Fetching every #celebrate message in the window is too much: one Monday window h
   tacoprinter/SKILL.md      Slack steps for the printer; reuses ../ioutaco/allocate.py
   tacoreactor/SKILL.md      Slack steps for the reactor; reuses ../ioutaco/allocate.py
   setup-ioutaco/SKILL.md    interactive setup and replace via the schedule skill
-  update-scheduled-task/SKILL.md  change timezone or printer/reactor people on the existing task, in place
+  update-scheduled-task/SKILL.md  change timezone, printer/reactor people, or tacos per day on the existing task, in place
 ```
 
 Skills live in `.claude/skills/` so a cloud scheduled task that checks out the repo picks them up with no install step.

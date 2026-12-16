@@ -33,7 +33,7 @@ Uses `../ioutaco/allocate.py` (path relative to this file).
    }
    ```
    If `unspent_today` is 0, report that no tacos are left today and stop. Otherwise keep `reactor_order`.
-7. **Candidates.** Take the next 5 people from `reactor_order`. For each, search with `keywords: ["<@USER_ID>"]`, `filters: "in:<#CHANNEL_ID> after:<candidates_after>"`, the detailed format, `include_context: false`, every page. Add each result to `candidates` as `{channel, ts, author, text, permalink}`:
+7. **Candidates.** Take the next `unspent_today` people from `reactor_order`. For each, search with `keywords: ["<@USER_ID>"]`, `filters: "in:<#CHANNEL_ID> after:<candidates_after>"`, the detailed format, `include_context: false`, every page. Add each result to `candidates` as `{channel, ts, author, text, permalink}`:
 
    - `channel`: the channel ID
    - `ts`: the Message_ts

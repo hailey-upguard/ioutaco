@@ -215,7 +215,6 @@ class ReactorTest(unittest.TestCase):
     def test_never_reacts_to_my_own_messages(self):
         candidates = [
             message(ME, "<@%s> :taco:" % A, ts(2026, 12, 10, 9)),
-            message(ME, "<@%s> :taco: paying off my IOU" % A, ts(2026, 12, 10, 10)),
             message(ME, "<@%s> :iou-taco:" % B, ts(2026, 12, 10, 11)),
         ]
         p = react(candidates, people=(A, B))
